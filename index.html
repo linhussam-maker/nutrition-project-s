@@ -66,7 +66,13 @@ select{width:100%;padding:10px;border:1px solid var(--bd);border-radius:10px;bac
 .pf{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:16px 0}.pf button{background:#f1f7f3;color:#1b2a21;border:2px solid #dce7de;border-radius:22px;padding:10px 14px}.pf button.on{background:linear-gradient(135deg,#2fb36a,#1b8f87);color:#fff;border-color:transparent}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<script>window.claude=window.claude||{use:async function(){return null}};</script>
+<script>window.claude=window.claude||{use:async function(name){
+if(name==="sample")return {limits:async function(){return {images:true}},json:async function(prompt,o){
+var images=[];for(var b of ((o&&o.images)||[]))images.push(await new Promise(function(ok){var f=new FileReader();f.onload=function(){ok(f.result.split(",")[1])};f.readAsDataURL(b)}));
+var r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:prompt,images:images})});
+if(!r.ok)throw new Error("AI request failed");return r.json()}};
+if(name==="downloads")return {save:async function(x){var u=URL.createObjectURL(x.data),a=document.createElement("a");a.href=u;a.download=x.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},5000)}};
+return null}};</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
@@ -317,9 +323,10 @@ st.innerHTML='<span class="sp"></span>جاري تحديد موقعك...';
 navigator.geolocation.getCurrentPosition(function(p){coords={lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3)};loadStores()},function(){st.textContent="ما قدرت أوصل لموقعك (الإذن مرفوض أو محجوب)، اكتب مكانك يدوياً."},{timeout:10000})};
 function L(a,b){return LANG==="en"?b:a}
 var plan=null;
-Object.assign(E,{"🧍 بياناتك والخطة الغذائية":"🧍 Your profile & diet plan","الجنس":"Sex","ذكر":"Male","أنثى":"Female","العمر":"Age","الوزن (كغ)":"Weight (kg)","الطول (سم)":"Height (cm)","مدة الخطة":"Plan length","شهر واحد":"1 month","شهرين":"2 months","3 أشهر":"3 months","📊 احسب BMI واعمل خطة الخسارة":"📊 Calculate BMI & build weight-loss plan","هذه معلومات عامة وليست نصيحة طبية. استشر طبيباً أو اختصاصي تغذية قبل أي حمية.":"This is general information, not medical advice. See a doctor or dietitian before any diet."});
+Object.assign(E,{"🧍 بياناتك والخطة الغذائية":"🧍 Your profile & diet plan","الجنس":"Sex","ذكر":"Male","أنثى":"Female","العمر":"Age","الوزن (كغ)":"Weight (kg)","الطول (سم)":"Height (cm)","مدة الخطة":"Plan length","شهر واحد":"1 month","شهرين":"2 months","3 أشهر":"3 months","📊 احسب BMI واعمل خطة الخسارة":"📊 Calculate BMI & build weight-loss plan","هذه معلومات عامة وليست نصيحة طبية. استشر طبيباً أو اختصاصي تغذية قبل أي حمية.":"For study only, ask a professional. This is general information, not medical advice. See a doctor or dietitian before any diet."});
 function calc(){var sx=$("hs").value,a=+$("ha").value,w=+$("hw").value,h=+$("hh").value,m=+$("hm").value;
 if(!(a>0&&w>0&&h>0))return {err:L("عبّي العمر والوزن والطول.","Fill in age, weight and height.")};
+if(a>100||w<30||w>300||h<100||h>250)return {err:L("تأكد من الأرقام: الوزن 30-300 كغ والطول 100-250 سم.","Check your numbers: weight 30-300 kg, height 100-250 cm.")};
 var hm=h/100,bmi=w/(hm*hm),cat=bmi<18.5?L("نحافة","Underweight"):bmi<25?L("وزن طبيعي","Normal weight"):bmi<30?L("وزن زائد","Overweight"):bmi<35?L("سمنة","Obesity"):L("سمنة مفرطة","Severe obesity");
 var r={bmi:bmi,cat:cat,sx:sx,m:m};
 if(a<18){r.err=L("تحت 18 سنة تقييم الوزن مختلف، استشر طبيباً بدل خطة جاهزة.","Under 18 weight assessment differs, please see a doctor instead of a ready plan.");return r}
@@ -397,7 +404,7 @@ if(!ks.length)return h+'<div style="color:var(--mut);font-size:.85rem;margin-top
 return h+ks.map(function(n,i){return '<div class="card" style="margin:8px 0 0;box-shadow:none"><div class="row" style="border:0;padding:0"><b>'+(i===0?'⭐ ':'')+esc(n)+' <small style="color:var(--mut)">'+m[n].length+'/'+ps.length+'</small> '+(m[n].length===ps.length?L("✅ عنده كل السلة","✅ Has your whole basket"):L("ينقصه ","Missing ")+(ps.length-m[n].length))+'</b><a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(n+" near "+q)+'" target="_blank" rel="noopener" style="text-decoration:none">🗺️</a> <a href="https://www.google.com/search?q='+encodeURIComponent("talabat "+n+" "+$("loc").value)+'" target="_blank" rel="noopener" style="text-decoration:none">🛵</a></div><div>'+m[n].map(function(x){return '<span class="chip">'+esc(x)+'</span>'}).join("")+'</div></div>'}).join("")}
 $("ogps").onclick=function(){if(!navigator.geolocation){$("oer").textContent=L("المتصفح ما بيدعم الموقع، اكتب مكانك يدوياً.","Your browser doesn't support location, type it manually.");return}
 navigator.geolocation.getCurrentPosition(function(p){coords={lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3)};$("ogps").textContent="✅"},function(){$("oer").textContent=L("ما قدرت أوصل لموقعك، اكتب مكانك يدوياً.","Couldn't get your location, type it manually.")},{timeout:10000})};
-function localPlan(r){var B=[["فول بالزيت وخبز أسمر","Foul with oil & brown bread",420],["بيض مسلوق مع خبز وخيار","Boiled eggs, bread & cucumber",380],["شوفان بالحليب والموز","Oats with milk & banana",400],["لبنة وخضار مع خبز أسمر","Labneh, veggies & brown bread",360]],
+function localPlan(r){var B=[["فول بالزيت وخبز أسمر","Foul with oil & brown bread",420],["بيض مسلوق مع خبز وخيار","Boiled eggs, bread & cucumber",380],["شوفان بالحليب والموز","Oats with milk & banana",400],["لبنة وخضار مع خبز أسمر","Labneh, veggies & brown bread",360],["زبادي وموز","Yogurt & banana",300],["بطاطا مسلوقة وبيض","Potatoes & eggs",380],["بطاطا حلوة وطماطم","Sweet potato & tomato",300]],
 Lc=[["أرز وصدر دجاج مسلوق وسلطة","Rice, boiled chicken breast & salad",600],["عدس بالخضار مع خبز","Lentil veggie soup & bread",520],["معكرونة بالتونة مع سلطة","Tuna pasta & salad",580],["فاصوليا وأرز مع سلطة","Beans, rice & salad",560]],
 D=[["تونة وسلطة مع خبز أسمر","Tuna salad & brown bread",420],["أومليت خضار","Veggie omelette",380],["زبادي وفواكه وشوفان","Yogurt, fruit & oats",350],["شوربة خضار ودجاج","Veggie soup & chicken",400]],
 S=[["موزة","Banana",100],["حفنة مكسرات","Handful of nuts",160],["زبادي","Yogurt",110],["تفاحة","Apple",95]],
@@ -444,13 +451,16 @@ $("o3c").innerHTML=s.o.map(function(x){return '<button data-v="'+x[2]+'" class="
 $("o3n").textContent=pi<3?L("التالي ←","Next →"):L("ابدأ ←","Start →");
 $("o3x").style.display=pi===3?"flex":"none";$("o3m").value=pref.more||"";$("o3m").placeholder=L("شي ثاني بتحبه أو ما بتحبه؟ اكتبه أو احكيه","Anything else you like or dislike? Type or speak it");
 $("o3a").placeholder=L("ما لقيت اللي بتحبه؟ اكتبه هون واضغط +","Can't find it? Type it here and tap +");$("o3e").textContent=""};
-$("o3c").onclick=function(e){var b=e.target.closest("button");if(!b)return;var k=PF[pi].k,v=b.dataset.v,i=pref[k].indexOf(v);if(i>=0)pref[k].splice(i,1);else pref[k].push(v);b.classList.toggle("on");if(!b.classList.contains("on")&&PF[pi].o.every(function(x){return x[2]!==v}))b.remove()};
+$("o3c").onclick=function(e){var b=e.target.closest("button");if(!b)return;var k=PF[pi].k,v=b.dataset.v,i=pref[k].indexOf(v);if(i>=0)pref[k].splice(i,1);else pref[k].push(v);
+if(k==="pro"&&pref[k].indexOf(v)>=0){var V="Vegetarian (no meat)",M=["Chicken","Beef","Lamb","Fish","Shrimp","Turkey","Kofta","Tuna","Liver","Sausage"];
+if(v===V||M.indexOf(v)>=0){pref.pro=pref.pro.filter(function(x){return v===V?M.indexOf(x)<0:x!==V});pshow();return}}
+b.classList.toggle("on");if(!b.classList.contains("on")&&PF[pi].o.every(function(x){return x[2]!==v}))b.remove()};
 $("o3ab").onclick=function(){var v=$("o3a").value.trim(),k=PF[pi].k;if(!v)return;if(pref[k].indexOf(v)<0)pref[k].push(v);$("o3a").value="";pshow()};
 $("o3a").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();$("o3ab").click()}};
 if(!pref.no)pref.no=[];
 PF.push({k:"no",t:["🚫 حساسية أو أكل ما بتاكله","🚫 Allergies or foods you avoid"],o:[["🥛","لاكتوز وحليب","Lactose/milk"],["🌾","جلوتين","Gluten"],["🥜","مكسرات","Nuts"],["🥚","بيض","Eggs"],["🦐","مأكولات بحرية","Seafood"],["🫘","بقوليات","Legumes"],["🐖","لحم خنزير","Pork"],["🌶️","أكل حار","Spicy food"]]});
 var XK={"Lactose/milk":["حليب","زبادي","لبنة","milk","yogurt","labneh"],"Gluten":["خبز","شوفان","معكرونة","توست","كورن","bread","oats","pasta","toast","cornflakes"],"Nuts":["مكسرات","nuts"],"Eggs":["بيض","أومليت","egg","omelette"],"Seafood":["تونة","سمك","جمبري","tuna","fish","shrimp"],"Legumes":["فول","عدس","فاصوليا","foul","lentil","beans"]};
-function okf(m){var X=[];pref.no.forEach(function(v){X=X.concat(XK[v]||[])});var t=(m[0]+" "+m[1]).toLowerCase();return X.every(function(k){return t.indexOf(k)<0})}
+function okf(m){var X=pref.pro.indexOf("Vegetarian (no meat)")>=0?["دجاج","لحم","تونة","سمك","chicken","beef","meat","tuna","fish"]:[];pref.no.forEach(function(v){X=X.concat(XK[v]||[])});var t=(m[0]+" "+m[1]).toLowerCase();return X.every(function(k){return t.indexOf(k)<0})}
 var _ps=pshow;pshow=function(){_ps();var last=pi===PF.length-1;$("o3n").textContent=last?L("ابدأ ←","Start →"):L("التالي ←","Next →");$("o3x").style.display=last?"flex":"none"};
 $("o3n").onclick=function(){if(pi<PF.length-1){pi++;pshow();return}pref.more=$("o3m").value.trim();try{localStorage.setItem("fdpf",JSON.stringify(pref))}catch(e){}$("o3").hidden=true;ofin()};
 Object.assign(E,{"📈 تقدّم وزنك":"📈 Your progress","الوزن اليوم (كغ)":"Today's weight (kg)","➕ سجّل":"➕ Log"});
